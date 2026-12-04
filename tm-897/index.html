@@ -6,7 +6,7 @@
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no" />
     <title>Hora, Fecha y Clima</title>
-    <!-- Estilos de texto tomados de index(2): Arial, negrita y su paleta original. -->
+    <link rel="stylesheet" href="https://use.typekit.net/vsp7vcb.css" />
 
     <style>
       body {
@@ -40,19 +40,7 @@
 
         object-fit: cover;
 
-        opacity: 0;
-
-        /*
-    Transición muy corta para evitar
-    cualquier frame intermedio.
-  */
-        transition: opacity 0.15s linear;
-
         pointer-events: none;
-      }
-
-      .weather-background.active {
-        opacity: 1;
       }
 
       .container {
@@ -78,41 +66,44 @@
 
       /* HORA */
       .time {
-        left: 100px;
-        top: 0px;
-        width: 200px;
-        height: 110px;
+        left: 65px;
+        top: 18px;
+        width: 218px;
+        height: 70px;
         --font-max: 70px;
         --font-min: 30px;
-        font-family: Arial, sans-serif;
-        font-weight: bold;
-        color: #ffffff;
+        font-family: "battlefin", sans-serif;
+        font-weight: 700;
+        font-style: normal;
+        color: #feecd0;
       }
 
       /* DÍA DE LA SEMANA */
       .day {
-        left: 70px;
-        top: 103px;
-        width: 254px;
-        height: 34px;
-        --font-max: 35px;
+        left: 59px;
+        top: 88px;
+        width: 233px;
+        height: 42px;
+        --font-max: 39px;
         --font-min: 16px;
-        font-family: Arial, sans-serif;
-        font-weight: bold;
-        color: #04308c;
+        font-family: "aria-text-g2", sans-serif;
+        font-weight: 600;
+        font-style: italic;
+        color: #feecd0;
       }
 
       /* FECHA */
       .date {
-        left: 70px;
-        top: 140px;
-        width: 255px;
-        height: 36px;
-        --font-max: 35px;
+        left: 86px;
+        top: 130px;
+        width: 178px;
+        height: 47px;
+        --font-max: 40px;
         --font-min: 16px;
-        font-family: Arial, sans-serif;
-        font-weight: bold;
-        color: #04308c;
+        font-family: "aria-text-g2", sans-serif;
+        font-weight: 600;
+        font-style: italic;
+        color: #aa0103;
       }
 
       .date-pill {
@@ -127,28 +118,30 @@
 
       /* TEMPERATURA */
       .weather {
-        left: 420px;
-        top: 33px;
-        width: 176px;
+        left: 385px;
+        top: 41px;
+        width: 205px;
         height: 114px;
-        --font-max: 73px;
+        --font-max: 87px;
         --font-min: 35px;
-        font-family: Arial, sans-serif;
-        font-weight: bold;
-        color: #0857d3;
+        font-family: "battlefin", sans-serif;
+        font-weight: 700;
+        font-style: normal;
+        color: #aa0103;
       }
 
       /* DESCRIPCIÓN */
       .weather-description {
-        left: 427px;
-        top: 122px;
-        width: 313px;
-        height: 35px;
-        --font-max: 22px;
+        left: 391px;
+        top: 131px;
+        width: 336px;
+        height: 41px;
+        --font-max: 33px;
         --font-min: 8px;
-        font-family: Arial, sans-serif;
-        font-weight: bold;
-        color: #04308c;
+        font-family: "aria-text-g2", sans-serif;
+        font-weight: 600;
+        font-style: italic;
+        color: #005010;
         white-space: pre-line;
         line-height: 1.1;
         text-align: center;
@@ -157,8 +150,8 @@
       /* ICONO SVG DEL CLIMA: a la derecha de la temperatura */
       .weather-icon-big {
         position: absolute;
-        left: 622px;
-        top: 37px;
+        left: 601px;
+        top: 42px;
         width: 123px;
         height: 86px;
         object-fit: contain;
@@ -168,26 +161,33 @@
 
       /* CIUDAD */
       .city {
-        left: 420px;
-        top: 29px;
+        left: 403px;
+        top: 21px;
         width: 168px;
-        height: 32px;
-        --font-max: 18px;
+        height: 38px;
+        --font-max: 27px;
         --font-min: 12px;
-        font-family: Arial, sans-serif;
-        font-weight: bold;
-        color: #04308c;
+        font-family: "aria-text-g2", sans-serif;
+        font-weight: 600;
+        font-style: italic;
+        color: #005010;
       }
     </style>
   </head>
 
   <body>
     <div class="container">
-      <!-- FONDO: alterna solamente entre día y noche -->
+      <!-- FONDO UNICO -->
       <div id="backgroundContainer">
-        <video id="fondoA" class="weather-background active" autoplay muted loop playsinline preload="auto"></video>
-
-        <video id="fondoB" class="weather-background" muted loop playsinline preload="auto"></video>
+        <video
+          id="fondo"
+          class="weather-background"
+          src="fondo.mp4"
+          autoplay
+          muted
+          loop
+          playsinline
+          preload="auto"></video>
       </div>
 
       <div id="clock" class="time grid-item" data-fit-text></div>
@@ -202,15 +202,6 @@
     </div>
 
     <script>
-      /* =========================================================
-         CONFIGURACIÓN DE VIDEOS
-         Ambos MP4 deben estar junto a este index.html.
-         El clima ya no influye en el fondo.
-      ========================================================= */
-
-      const BACKGROUND_DAY = "CLIMATM_DIA.mp4";
-      const BACKGROUND_NIGHT = "CLIMATM_NOCHE.mp4";
-
       /* =========================================================
          ZONAS DE BOGOTÁ
       ========================================================= */
@@ -306,14 +297,10 @@
       /* =========================================================
          ESTADO ACTUAL
          El icono utiliza la última condición meteorológica recibida.
-         Los fondos dependen exclusivamente de la hora de Bogotá.
       ========================================================= */
 
       let currentWeatherCondition = "Despejado";
       let hasWeatherData = false;
-      let activeBackground = "A";
-      let currentBackgroundSrc = "";
-      let backgroundChanging = false;
 
       /* =========================================================
          HORA DE BOGOTÁ
@@ -377,6 +364,7 @@
           fontFamily: styles.fontFamily,
           fontSize: styles.fontSize,
           fontWeight: styles.fontWeight,
+          fontStyle: styles.fontStyle,
           letterSpacing: styles.letterSpacing,
           lineHeight: styles.lineHeight,
           width: "max-content",
@@ -440,7 +428,7 @@
       const bogotaDate = new Intl.DateTimeFormat("es-CO", {
         timeZone: "America/Bogota",
         weekday: "long",
-        day: "numeric",
+        day: "2-digit",
         month: "short"
       });
       function updateClock() {
@@ -450,7 +438,8 @@
         const part = (type) => parts.find((p) => p.type === type)?.value || "";
         const capitalize = (value) => value.charAt(0).toUpperCase() + value.slice(1);
         document.getElementById("weekday").textContent = capitalize(part("weekday"));
-        document.getElementById("dateText").textContent = `${part("day")} de ${capitalize(part("month"))}`;
+        document.getElementById("dateText").textContent =
+          `${capitalize(part("month").replace(/\./g, "").slice(0, 3))} ${part("day").padStart(2, "0")}`;
         requestAnimationFrame(fitAllGridText);
       }
 
@@ -458,18 +447,39 @@
          DETERMINAR TIPO DE CLIMA
       ========================================================= */
 
-      function getWeatherCondition(weatherId, description = "") {
-        const id = Number(weatherId);
+      const MAX_AGE = 30 * 60;
+      let lastWeatherDt = null;
+      let previousLightDt = null;
+      let weatherFetching = false;
+      function getWeatherCondition(id, clouds, rain, dt) {
+        const fallback =
+          clouds <= 10
+            ? "Despejado"
+            : clouds <= 50
+              ? "Parcialmente_Nublado"
+              : clouds <= 84
+                ? "Mayormente_Nublado"
+                : "Nublado";
+        const light =
+          ((id >= 300 && id < 400) || (id >= 500 && id < 600)) && rain !== null && rain >= 0.8 && rain < 2.5;
+        const confirmed = light && previousLightDt !== null && dt > previousLightDt && dt - previousLightDt <= MAX_AGE;
+        previousLightDt = light ? dt : null;
         if (id >= 200 && id < 300) return "Tormenta";
-        if (id >= 300 && id < 400) return "Lluvia_Suave";
-        if ([500, 520].includes(id)) return "Lluvia_Ligera";
-        if (id >= 501 && id < 600) return "Lluvia_Fuerte";
-        if (id === 800) return "Despejado";
-        if ([801, 802].includes(id)) return "Parcialmente_Nublado";
-        if (id === 803) return "Mayormente_Nublado";
-        if (id === 804) return "Nublado";
         if (id >= 700 && id < 800) return "Neblina";
-        return "Nublado";
+        if (!((id >= 300 && id < 400) || (id >= 500 && id < 600)) || rain === null || rain < 0.8) return fallback;
+        if (rain < 2.5) return confirmed ? (rain < 1.5 ? "Lluvia_Suave" : "Lluvia_Ligera") : fallback;
+        return rain < 7.6 ? "Lluvia_Moderada" : "Lluvia_Fuerte";
+      }
+
+      function expireWeather() {
+        if (hasWeatherData && Date.now() / 1000 - lastWeatherDt <= MAX_AGE) return;
+        if (hasWeatherData) console.warn("Datos meteorologicos vencidos", lastWeatherDt);
+        hasWeatherData = false;
+        previousLightDt = null;
+        document.getElementById("weather").textContent = "--";
+        document.getElementById("weatherText").textContent = "";
+        document.getElementById("weatherIconBig").hidden = true;
+        requestAnimationFrame(fitAllGridText);
       }
 
       /* =========================================================
@@ -488,6 +498,7 @@
           Neblina: ["Iconos/Vientos_fuertes.svg", "Iconos/Vientos_fuertes.svg"],
           Lluvia_Suave: ["Iconos/Lluvia_Suave.svg", "Iconos/Lluvia_Suave.svg"],
           Lluvia_Ligera: ["Iconos/Lluvia_Suave.svg", "Iconos/Lluvia_Suave.svg"],
+          Lluvia_Moderada: ["Iconos/Lluvia_Fuerte.svg", "Iconos/Lluvia_Fuerte.svg"],
           Lluvia_Fuerte: ["Iconos/Lluvia_Fuerte.svg", "Iconos/Lluvia_Fuerte.svg"],
           Tormenta: ["Iconos/Tormenta.svg", "Iconos/Tormenta.svg"]
         };
@@ -505,219 +516,6 @@
           icon.src = newSrc;
         }
         icon.hidden = false;
-      }
-
-      /* =========================================================
-         FONDO: SOLO DÍA / NOCHE
-      ========================================================= */
-
-      function getDayNightBackground() {
-        return isNightTime() ? BACKGROUND_NIGHT : BACKGROUND_DAY;
-      }
-
-      function initializeBackground() {
-        const video = document.getElementById("fondoA");
-        currentBackgroundSrc = getDayNightBackground();
-        video.src = currentBackgroundSrc;
-        video.load();
-        const playback = video.play();
-        if (playback && typeof playback.catch === "function") {
-          playback.catch((error) => console.warn("El reproductor no inició el video:", error));
-        }
-      }
-
-      /* =========================================================
-         ACTUALIZAR FONDO
-      ========================================================= */
-      function waitForVideo(video) {
-        return new Promise((resolve, reject) => {
-          /*
-        readyState >= 2 significa
-        HAVE_CURRENT_DATA.
-
-        Es decir:
-        ya tenemos un frame disponible.
-      */
-
-          if (video.readyState >= 2) {
-            resolve();
-
-            return;
-          }
-
-          const handleLoaded = () => {
-            cleanup();
-
-            resolve();
-          };
-
-          const handleError = () => {
-            cleanup();
-
-            reject(new Error("No se pudo cargar el video: " + video.src));
-          };
-
-          const cleanup = () => {
-            video.removeEventListener("loadeddata", handleLoaded);
-
-            video.removeEventListener("error", handleError);
-          };
-
-          video.addEventListener("loadeddata", handleLoaded, { once: true });
-
-          video.addEventListener("error", handleError, { once: true });
-        });
-      }
-
-      async function updateDayNightBackground() {
-        const newSrc = getDayNightBackground();
-
-        /*
-    Si ya tenemos ese mismo fondo,
-    no hacemos absolutamente nada.
-  */
-
-        if (newSrc === currentBackgroundSrc) {
-          return;
-        }
-
-        /*
-    Evitamos cambios simultáneos.
-  */
-
-        if (backgroundChanging) {
-          return;
-        }
-
-        backgroundChanging = true;
-
-        /*
-    Determinamos cuál video está visible
-    y cuál utilizaremos para precargar.
-  */
-
-        const activeVideo =
-          activeBackground === "A" ? document.getElementById("fondoA") : document.getElementById("fondoB");
-
-        const preloadVideo =
-          activeBackground === "A" ? document.getElementById("fondoB") : document.getElementById("fondoA");
-
-        try {
-          console.log("Precargando nuevo fondo:", newSrc);
-
-          /*
-      Primero dejamos totalmente oculto
-      el video que servirá como buffer.
-    */
-
-          preloadVideo.classList.remove("active");
-
-          /*
-      Asignamos el nuevo archivo.
-    */
-
-          preloadVideo.src = newSrc;
-
-          /*
-      Pedimos al navegador que comience
-      a cargarlo.
-    */
-
-          preloadVideo.load();
-
-          /*
-      ESPERAMOS hasta que el navegador
-      tenga un frame disponible.
-
-      loadeddata significa que ya puede
-      pintar el primer frame.
-    */
-
-          await waitForVideo(preloadVideo);
-
-          /*
-      Lo llevamos al inicio.
-    */
-
-          preloadVideo.currentTime = 0;
-
-          /*
-      Comenzamos a reproducirlo ANTES
-      de hacerlo visible.
-    */
-
-          await preloadVideo.play();
-
-          /*
-      Esperamos un frame del navegador.
-
-      Así evitamos mostrar el elemento
-      antes de que realmente haya pintado
-      el video.
-    */
-
-          await new Promise((resolve) => {
-            requestAnimationFrame(() => {
-              requestAnimationFrame(resolve);
-            });
-          });
-
-          /*
-      AHORA sí hacemos visible
-      el nuevo fondo.
-    */
-
-          preloadVideo.classList.add("active");
-
-          /*
-      Quitamos el anterior.
-
-      Como el nuevo ya está reproduciéndose,
-      nunca aparece el fondo vacío.
-    */
-
-          activeVideo.classList.remove("active");
-
-          /*
-      Actualizamos variables.
-    */
-
-          activeBackground = activeBackground === "A" ? "B" : "A";
-
-          currentBackgroundSrc = newSrc;
-
-          /*
-      Esperamos a que termine
-      la pequeña transición.
-    */
-
-          setTimeout(() => {
-            activeVideo.pause();
-
-            /*
-        Opcionalmente lo dejamos vacío
-        para liberar memoria.
-      */
-
-            activeVideo.removeAttribute("src");
-
-            activeVideo.load();
-          }, 300);
-
-          console.log("Fondo cambiado correctamente:", newSrc);
-        } catch (error) {
-          console.error("Error cambiando fondo:", error);
-        } finally {
-          backgroundChanging = false;
-        }
-      }
-      /* =========================================================
-         ACTUALIZAR VISUALES
-         El clima afecta al texto y al SVG, NO al video de fondo.
-      ========================================================= */
-
-      function updateWeatherVisuals() {
-        updateWeatherIcon();
       }
 
       /* =========================================================
@@ -739,123 +537,79 @@
           `&units=metric` +
           `&lang=es`;
 
+        if (weatherFetching) return;
+        weatherFetching = true;
         try {
           const response = await fetch(url);
-
-          if (!response.ok) {
-            throw new Error(`Error OpenWeather: ${response.status}`);
-          }
-
+          if (!response.ok) throw new Error(`Error OpenWeather: ${response.status}`);
           const data = await response.json();
-
-          if (data.weather && data.weather.length > 0 && data.main) {
-            /* TEMPERATURA */
-
-            const temperature = Math.round(data.main.temp);
-
-            /* DATOS OPENWEATHER */
-
-            const weatherId = data.weather[0].id;
-
-            const description = data.weather[0].description;
-
-            /*
-              Convertimos la condición de OpenWeather
-              a una de nuestras 6 categorías gráficas.
-            */
-
-            currentWeatherCondition = getWeatherCondition(weatherId, description);
-            hasWeatherData = true;
-
-            /* TEMPERATURA */
-
-            document.getElementById("weather").textContent = `${temperature}°C`;
-
-            /* DESCRIPCIÓN */
-
-            const WEATHER_LABELS = {
-              Despejado: "Soleado",
-              Parcialmente_Nublado: "Parcialmente Nublado",
-              Mayormente_Nublado: "Mayormente Nublado",
-              Nublado: "Nublado",
-              Neblina: "Neblina",
-              Lluvia_Suave: "Llovizna",
-              Lluvia_Ligera: "Lluvia Ligera",
-              Lluvia_Fuerte: "Lluvia",
-              Tormenta: "Tormenta"
-            };
-
-            document.getElementById("weatherText").textContent = WEATHER_LABELS[currentWeatherCondition] || "Soleado";
-
-            /* CIUDAD */
-
-            document.getElementById("city").textContent = "Bogotá";
-
-            /* ICONO SVG: el fondo no cambia con el clima */
-
-            updateWeatherVisuals();
-
-            requestAnimationFrame(fitAllGridText);
-
-            console.log("CLIMA OPENWEATHER:", {
-              codigo: data.weather[0].id,
-              descripcionOriginal: data.weather[0].description,
-              condicionPantalla: currentWeatherCondition,
-              nubosidad: data.clouds?.all,
-              lluviaUltimaHora: data.rain?.["1h"] ?? 0,
-              temperatura: data.main.temp
-            });
-
-            console.log(`Clima actualizado - Bogotá ${currentZone.name}`, {
-              temperatura: temperature,
-              descripcion: description,
-              weatherId: weatherId,
-              condicionVisual: currentWeatherCondition,
-              periodo: isNightTime() ? "Noche" : "Día",
-              latitud: lat,
-              longitud: lon
-            });
+          const id = data.weather?.[0]?.id;
+          const clouds = data.clouds?.all;
+          const dt = data.dt;
+          const rawRain = data.rain?.["1h"];
+          const rain = Number.isFinite(rawRain) && rawRain >= 0 ? rawRain : null;
+          if (!Number.isFinite(dt) || dt <= 0 || Date.now() / 1000 - dt > MAX_AGE || dt > Date.now() / 1000 + 60)
+            throw new Error("Registro meteorologico vencido o invalido");
+          if (
+            !Number.isFinite(id) ||
+            !Number.isFinite(data.main?.temp) ||
+            (!Number.isFinite(clouds) && !(id >= 200 && id < 300))
+          )
+            throw new Error("Respuesta meteorologica incompleta");
+          if (lastWeatherDt !== null && dt <= lastWeatherDt) {
+            console.log("Registro repetido o anterior", dt);
+            return;
           }
+          currentWeatherCondition = getWeatherCondition(id, clouds, rain, dt);
+          lastWeatherDt = dt;
+          hasWeatherData = true;
+          document.getElementById("weather").textContent = `${Math.round(data.main.temp)}°C`;
+          document.getElementById("city").textContent = "Bogotá";
+          checkDayNightChange();
+          requestAnimationFrame(fitAllGridText);
+          console.log("CLIMA OPENWEATHER:", {
+            codigo: id,
+            descripcionOriginal: data.weather[0].description,
+            condicionPantalla: currentWeatherCondition,
+            nubosidad: clouds,
+            lluviaUltimaHora: rain,
+            temperatura: data.main.temp,
+            dt,
+            antiguedadMinutos: (Date.now() / 1000 - dt) / 60
+          });
         } catch (error) {
           console.error("Error obteniendo el clima:", error);
-          hasWeatherData = false;
-
-          document.getElementById("weather").textContent = "--";
-
-          document.getElementById("weatherText").textContent = "";
-          document.getElementById("weatherIconBig").hidden = true;
-
-          requestAnimationFrame(fitAllGridText);
+        } finally {
+          weatherFetching = false;
+          expireWeather();
         }
       }
 
-      /* =========================================================
-         REVISAR CAMBIO DÍA / NOCHE
-      ========================================================= */
-
       function checkDayNightChange() {
-        /*
-          Se ejecuta cada minuto.
-
-          Si llega exactamente la transición:
-
-          17:59 → 18:00
-          o
-          05:59 → 06:00
-
-          se actualizan el video de fondo y el icono SVG,
-          sin esperar la siguiente consulta meteorológica.
-        */
-
-        updateDayNightBackground();
+        expireWeather();
+        if (!hasWeatherData) return;
+        const labels = {
+          Despejado: isNightTime() ? "Despejado" : "Soleado",
+          Parcialmente_Nublado: "Parcialmente nublado",
+          Mayormente_Nublado: "Mayormente nublado",
+          Nublado: "Nublado",
+          Neblina: "Neblina",
+          Lluvia_Suave: "Llovizna",
+          Lluvia_Ligera: "Lluvia ligera",
+          Lluvia_Moderada: "Lluvia moderada",
+          Lluvia_Fuerte: "Lluvia fuerte",
+          Tormenta: "Tormenta"
+        };
+        document.getElementById("weatherText").textContent = labels[currentWeatherCondition];
         updateWeatherIcon();
+        requestAnimationFrame(fitAllGridText);
       }
 
       /* =========================================================
          INICIALIZACIÓN
       ========================================================= */
 
-      initializeBackground();
+      expireWeather();
 
       updateClock();
 
@@ -863,6 +617,7 @@
 
       if (document.fonts && document.fonts.ready) {
         document.fonts.ready.then(fitAllGridText);
+        document.fonts.addEventListener("loadingdone", fitAllGridText);
       }
 
       window.addEventListener("resize", fitAllGridText);
@@ -874,6 +629,7 @@
       }
 
       setInterval(updateClock, 1000);
+      setInterval(expireWeather, 1000);
 
       /*
         Primera carga meteorológica.
@@ -882,10 +638,10 @@
       fetchWeather();
 
       /*
-        Actualización API cada 10 minutos.
+        Actualización API cada 5 minutos.
       */
 
-      setInterval(fetchWeather, 10 * 60 * 1000);
+      setInterval(fetchWeather, 5 * 60 * 1000);
 
       /*
         Comprobación Día / Noche cada minuto.
