@@ -299,7 +299,7 @@
          El icono utiliza la última condición meteorológica recibida.
       ========================================================= */
 
-      let currentWeatherCondition = "Despejado";
+      let currentWeatherCondition = null;
       let hasWeatherData = false;
 
       /* =========================================================
@@ -451,6 +451,58 @@
       let lastWeatherDt = null;
       let previousLightDt = null;
       let weatherFetching = false;
+      const BACKUP_MAX_AGE = 60 * 60;
+      const CACHE_KEY = `ico-weather-v2:${currentZone.lat}:${currentZone.lon}`;
+      const RETRY_DELAYS = [5000, 15000, 30000];
+      let weatherMemory = null;
+      let retryTimer = null;
+      let retryIndex = 0;
+      let blockedUntil = 0;
+
+      function validBackup(record) {
+        const age = Date.now() / 1000 - record?.dt;
+        return record && Number.isFinite(record.dt) && record.dt > 0 &&
+          age >= -60 && age <= BACKUP_MAX_AGE && Number.isFinite(record.temp) &&
+          ["Despejado", "Parcialmente_Nublado", "Mayormente_Nublado", "Nublado", "Neblina",
+           "Lluvia_Suave", "Lluvia_Ligera", "Lluvia_Moderada", "Lluvia_Fuerte", "Tormenta"].includes(record.condition) &&
+          typeof record.description === "string" && typeof record.icon === "string" &&
+          (record.previousLightDt === null || record.previousLightDt === record.dt);
+      }
+      function saveWeather(record) {
+        weatherMemory = record;
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify(record)); }
+        catch (error) { console.warn("CLIMA: almacenamiento no disponible; respaldo temporal", error); }
+      }
+      function restoreWeather() {
+        let record = weatherMemory;
+        try {
+          const stored = JSON.parse(localStorage.getItem(CACHE_KEY));
+          if (validBackup(stored) && (!validBackup(record) || stored.dt > record.dt)) record = stored;
+        } catch (error) { console.warn("CLIMA: error leyendo respaldo", error); }
+        if (!validBackup(record) || (lastWeatherDt !== null && record.dt < lastWeatherDt)) return false;
+        weatherMemory = record;
+        lastWeatherDt = record.dt;
+        previousLightDt = record.previousLightDt;
+        currentWeatherCondition = record.condition;
+        hasWeatherData = true;
+        document.getElementById("weather").textContent = `${Math.round(record.temp)}°C`;
+        checkDayNightChange();
+        console.log("CLIMA: respaldo recuperado, antiguedad minutos", (Date.now()/1000-record.dt)/60);
+        return true;
+      }
+      function clearWeatherRetry() {
+        if (retryTimer !== null) clearTimeout(retryTimer);
+        retryTimer = null;
+      }
+      function scheduleWeatherRetry(delay) {
+        clearWeatherRetry();
+        delay = Math.max(delay, blockedUntil - Date.now());
+        console.log("CLIMA: reintento en ms", delay);
+        retryTimer = setTimeout(() => {
+          retryTimer = null;
+          fetchWeather(true);
+        }, Math.min(delay, 2147483647));
+      }
       function getWeatherCondition(id, clouds, rain, dt) {
         const fallback =
           clouds <= 10
@@ -472,9 +524,10 @@
       }
 
       function expireWeather() {
-        if (hasWeatherData && Date.now() / 1000 - lastWeatherDt <= MAX_AGE) return;
+        if (hasWeatherData && Date.now() / 1000 - lastWeatherDt <= BACKUP_MAX_AGE && Date.now() / 1000 - lastWeatherDt >= -60) return;
         if (hasWeatherData) console.warn("Datos meteorologicos vencidos", lastWeatherDt);
         hasWeatherData = false;
+        currentWeatherCondition = null;
         previousLightDt = null;
         document.getElementById("weather").textContent = "--";
         document.getElementById("weatherText").textContent = "";
@@ -522,7 +575,7 @@
          CLIMA API
       ========================================================= */
 
-      async function fetchWeather() {
+      async function fetchWeather(isRetry = false) {
         const apiKey = "65fd2c24a1679d15f7b59502783522f7";
 
         const lat = currentZone.lat;
@@ -538,31 +591,72 @@
           `&lang=es`;
 
         if (weatherFetching) return;
+        if (Date.now() < blockedUntil) {
+          if (retryTimer === null) scheduleWeatherRetry(blockedUntil - Date.now());
+          return;
+        }
+        if (!isRetry && retryTimer !== null) return;
+        if (!isRetry) retryIndex = 0;
         weatherFetching = true;
+        let timeout = null;
+        let controller = null;
         try {
-          const response = await fetch(url);
-          if (!response.ok) throw new Error(`Error OpenWeather: ${response.status}`);
-          const data = await response.json();
-          const id = data.weather?.[0]?.id;
-          const clouds = data.clouds?.all;
-          const dt = data.dt;
-          const rawRain = data.rain?.["1h"];
+          // XHR is cancellable even on players without AbortController.
+          const data = await new Promise((resolve, reject) => {
+            const xhr = new XMLHttpRequest();
+            controller = xhr;
+            xhr.open("GET", url, true);
+            xhr.timeout = 10000;
+            xhr.onload = () => {
+              if (xhr.status === 429) {
+                const header = xhr.getResponseHeader("Retry-After");
+                const seconds = header !== null && /^\d+$/.test(header.trim()) ? Number(header) : NaN;
+                const date = header ? Date.parse(header) : NaN;
+                const wait = Number.isFinite(seconds) ? seconds * 1000 :
+                  Number.isFinite(date) ? date - Date.now() : 300000;
+                blockedUntil = Date.now() + Math.max(1000, wait);
+                reject(new Error("OpenWeather: 429"));
+              } else if (xhr.status < 200 || xhr.status >= 300) {
+                reject(new Error(`Error OpenWeather: ${xhr.status}`));
+              } else {
+                try { resolve(JSON.parse(xhr.responseText)); } catch (error) { reject(error); }
+              }
+            };
+            xhr.onerror = () => reject(new Error("Error de conexion"));
+            xhr.ontimeout = () => reject(new Error("Tiempo de consulta agotado"));
+            xhr.onabort = () => reject(new Error("Consulta cancelada"));
+            timeout = setTimeout(() => { xhr.abort(); reject(new Error("Tiempo de consulta agotado")); }, 10000);
+            xhr.send();
+          });
+          const id = data?.weather?.[0]?.id;
+          const clouds = data?.clouds?.all;
+          const dt = data?.dt;
+          const rawRain = data?.rain?.["1h"];
           const rain = Number.isFinite(rawRain) && rawRain >= 0 ? rawRain : null;
           if (!Number.isFinite(dt) || dt <= 0 || Date.now() / 1000 - dt > MAX_AGE || dt > Date.now() / 1000 + 60)
             throw new Error("Registro meteorologico vencido o invalido");
           if (
             !Number.isFinite(id) ||
             !Number.isFinite(data.main?.temp) ||
-            (!Number.isFinite(clouds) && !(id >= 200 && id < 300))
+            ((!Number.isFinite(clouds) || clouds < 0 || clouds > 100) && !(id >= 200 && id < 300)) ||
+            typeof data.weather[0].description !== "string"
           )
             throw new Error("Respuesta meteorologica incompleta");
           if (lastWeatherDt !== null && dt <= lastWeatherDt) {
             console.log("Registro repetido o anterior", dt);
+            if (dt < lastWeatherDt) throw new Error("Registro anterior");
+            clearWeatherRetry();
+            retryIndex = 0;
             return;
           }
           currentWeatherCondition = getWeatherCondition(id, clouds, rain, dt);
           lastWeatherDt = dt;
           hasWeatherData = true;
+          saveWeather({dt, temp: data.main.temp, condition: currentWeatherCondition,
+            description: data.weather[0].description, icon: getWeatherIcon(currentWeatherCondition), previousLightDt});
+          clearWeatherRetry();
+          retryIndex = 0;
+          blockedUntil = 0;
           document.getElementById("weather").textContent = `${Math.round(data.main.temp)}°C`;
           document.getElementById("city").textContent = "Bogotá";
           checkDayNightChange();
@@ -579,7 +673,11 @@
           });
         } catch (error) {
           console.error("Error obteniendo el clima:", error);
+          if (!restoreWeather()) expireWeather();
+          if (blockedUntil > Date.now()) scheduleWeatherRetry(blockedUntil - Date.now());
+          else if (retryIndex < RETRY_DELAYS.length) scheduleWeatherRetry(RETRY_DELAYS[retryIndex++]);
         } finally {
+          if (timeout !== null) clearTimeout(timeout);
           weatherFetching = false;
           expireWeather();
         }
@@ -609,7 +707,7 @@
          INICIALIZACIÓN
       ========================================================= */
 
-      expireWeather();
+      if (!restoreWeather()) expireWeather();
 
       updateClock();
 
@@ -642,6 +740,12 @@
       */
 
       setInterval(fetchWeather, 5 * 60 * 1000);
+      window.addEventListener("online", () => {
+        if (weatherFetching || Date.now() < blockedUntil) return;
+        clearWeatherRetry();
+        retryIndex = 0;
+        fetchWeather();
+      });
 
       /*
         Comprobación Día / Noche cada minuto.
