@@ -7,7 +7,7 @@
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no" />
     <title>Hora, Fecha y Clima</title>
 
-    <link rel="stylesheet" href="https://use.typekit.net/vsp7vcb.css">
+    <link rel="stylesheet" href="https://use.typekit.net/vsp7vcb.css" />
     <style>
       * {
         box-sizing: border-box;
@@ -45,10 +45,8 @@
 
         object-fit: cover;
 
-
         pointer-events: none;
       }
-
 
       .container {
         position: relative;
@@ -103,7 +101,8 @@
 
       /* FECHA */
       .date {
-        left: 712px;
+        z-index: 3;
+        left: 721px;
         top: 1153px;
         width: 579px;
         height: 154px;
@@ -189,7 +188,15 @@
     <div class="container">
       <!-- FONDO ÚNICO -->
       <div id="backgroundContainer">
-        <video id="fondo" class="weather-background" src="fondo.mp4" autoplay muted loop playsinline preload="auto"></video>
+        <video
+          id="fondo"
+          class="weather-background"
+          src="fondo.mp4"
+          autoplay
+          muted
+          loop
+          playsinline
+          preload="auto"></video>
       </div>
 
       <div id="clock" class="time grid-item" data-fit-text></div>
@@ -267,38 +274,59 @@
       let retryIndex = 0;
       let blockedUntil = 0;
       const retryDelays = [5000, 15000, 30000];
-      function weatherAge(record) { return Date.now() - record.dt * 1000; }
+      function weatherAge(record) {
+        return Date.now() - record.dt * 1000;
+      }
       function validBackup(record) {
-        return record && Number.isFinite(record.dt) && weatherAge(record) >= 0 &&
-          weatherAge(record) <= MAX_BACKUP_AGE && Number.isFinite(record.temperature) &&
+        return (
+          record &&
+          Number.isFinite(record.dt) &&
+          weatherAge(record) >= 0 &&
+          weatherAge(record) <= MAX_BACKUP_AGE &&
+          Number.isFinite(record.temperature) &&
           Object.prototype.hasOwnProperty.call(ICONS, record.condition) &&
           record.description === WEATHER_LABELS[record.condition] &&
-          Array.isArray(record.icons) && record.icons.join('|') === ICONS[record.condition].join('|');
+          Array.isArray(record.icons) &&
+          record.icons.join("|") === ICONS[record.condition].join("|")
+        );
       }
       function saveWeather(record) {
         weatherMemory = record;
-        try { localStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify(record)); }
-        catch (error) { console.warn('CLIMA: almacenamiento temporal', error); }
+        try {
+          localStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify(record));
+        } catch (error) {
+          console.warn("CLIMA: almacenamiento temporal", error);
+        }
       }
       function restoreWeather() {
         let stored = null;
-        try { stored = JSON.parse(localStorage.getItem(WEATHER_CACHE_KEY)); }
-        catch (error) { console.warn('CLIMA: lectura de respaldo no disponible', error); }
-        const record = [weatherMemory, stored].filter(validBackup).sort((a,b) => b.dt-a.dt)[0];
-        if (!record) { expireWeather(); return false; }
+        try {
+          stored = JSON.parse(localStorage.getItem(WEATHER_CACHE_KEY));
+        } catch (error) {
+          console.warn("CLIMA: lectura de respaldo no disponible", error);
+        }
+        const record = [weatherMemory, stored].filter(validBackup).sort((a, b) => b.dt - a.dt)[0];
+        if (!record) {
+          expireWeather();
+          return false;
+        }
         weatherMemory = record;
         lastValidWeather = record;
         currentWeatherCondition = record.condition;
-        if ((!lastMeasurement || record.dt > lastMeasurement.dt) &&
-            record.measurement?.dt === record.dt && typeof record.measurement.light === 'boolean' &&
-            Number.isInteger(record.rainCount) && record.rainCount >= 0) {
+        if (
+          (!lastMeasurement || record.dt > lastMeasurement.dt) &&
+          record.measurement?.dt === record.dt &&
+          typeof record.measurement.light === "boolean" &&
+          Number.isInteger(record.rainCount) &&
+          record.rainCount >= 0
+        ) {
           lastMeasurement = record.measurement;
           lightRainCount = record.rainCount;
         }
-        document.getElementById('weather').textContent = `${Math.round(record.temperature)}°C`;
+        document.getElementById("weather").textContent = `${Math.round(record.temperature)}°C`;
         updateWeatherIcon();
         requestAnimationFrame(fitAllGridText);
-        console.log('CLIMA: respaldo recuperado', weatherAge(record)/60000, 'min');
+        console.log("CLIMA: respaldo recuperado", weatherAge(record) / 60000, "min");
         return true;
       }
       function cancelWeatherRetry() {
@@ -309,8 +337,14 @@
         cancelWeatherRetry();
         if (retryIndex >= retryDelays.length) return;
         const delay = Math.max(retryDelays[retryIndex++], blockedUntil - Date.now());
-        console.log('CLIMA: reintento en ms', delay);
-        retryTimer = setTimeout(() => { retryTimer = null; fetchWeather(true); }, Math.min(delay, 2147483647));
+        console.log("CLIMA: reintento en ms", delay);
+        retryTimer = setTimeout(
+          () => {
+            retryTimer = null;
+            fetchWeather(true);
+          },
+          Math.min(delay, 2147483647)
+        );
       }
       const clockFormatter = new Intl.DateTimeFormat("en-GB", {
         timeZone: "America/Bogota",
@@ -346,8 +380,11 @@
         const measured = Number.isFinite(rain) && rain >= 0;
         const light = supported && measured && rain >= 0.8 && rain < 2.5;
         if (!lastMeasurement || data.dt > lastMeasurement.dt) {
-          lightRainCount = light ? (lastMeasurement?.light &&
-            (data.dt - lastMeasurement.dt) * 1000 <= MAX_WEATHER_AGE ? lightRainCount + 1 : 1) : 0;
+          lightRainCount = light
+            ? lastMeasurement?.light && (data.dt - lastMeasurement.dt) * 1000 <= MAX_WEATHER_AGE
+              ? lightRainCount + 1
+              : 1
+            : 0;
           lastMeasurement = { dt: data.dt, light };
         }
         if (id >= 200 && id < 300) return "Tormenta";
@@ -367,12 +404,15 @@
         icon.style.visibility = "";
         const next = ICONS[currentWeatherCondition][isNightTime() ? 1 : 0];
         if (icon.getAttribute("src") !== next) icon.setAttribute("src", next);
-        document.getElementById("weatherText").textContent = currentWeatherCondition === "Despejado" && isNightTime()
-          ? "Despejado" : WEATHER_LABELS[currentWeatherCondition];
+        document.getElementById("weatherText").textContent =
+          currentWeatherCondition === "Despejado" && isNightTime()
+            ? "Despejado"
+            : WEATHER_LABELS[currentWeatherCondition];
       }
       function expireWeather() {
         if (lastValidWeather && validBackup(lastValidWeather)) return;
-        if (!lastValidWeather && !currentWeatherCondition && document.getElementById("weather").textContent === "--") return;
+        if (!lastValidWeather && !currentWeatherCondition && document.getElementById("weather").textContent === "--")
+          return;
         if (lastValidWeather) console.warn("CLIMA OPENWEATHER: datos vencidos", lastValidWeather.dt);
         lastValidWeather = null;
         currentWeatherCondition = null;
@@ -438,7 +478,8 @@
         const part = (type) => parts.find((p) => p.type === type)?.value || "";
         const capitalize = (value) => value.charAt(0).toUpperCase() + value.slice(1);
         document.getElementById("weekday").textContent = capitalize(part("weekday"));
-        document.getElementById("dateText").textContent = `${capitalize(part("month").replace(/\./g, "").slice(0, 3))} ${part("day").padStart(2, "0")}`;
+        document.getElementById("dateText").textContent =
+          `${capitalize(part("month").replace(/\./g, "").slice(0, 3))} ${part("day").padStart(2, "0")}`;
         requestAnimationFrame(fitAllGridText);
       }
       async function fetchWeather(isRetry = false) {
@@ -447,22 +488,32 @@
           return;
         }
         if (Date.now() < blockedUntil) {
-          if (isRetry) retryTimer = setTimeout(() => { retryTimer = null; fetchWeather(true); }, Math.min(blockedUntil - Date.now(), 2147483647));
+          if (isRetry)
+            retryTimer = setTimeout(
+              () => {
+                retryTimer = null;
+                fetchWeather(true);
+              },
+              Math.min(blockedUntil - Date.now(), 2147483647)
+            );
           return;
         }
-        if (!isRetry) { cancelWeatherRetry(); retryIndex = 0; }
+        if (!isRetry) {
+          cancelWeatherRetry();
+          retryIndex = 0;
+        }
         fetchingWeather = true;
         expireWeather();
         const apiKey = "65fd2c24a1679d15f7b59502783522f7";
         const { lat, lon } = currentZone;
         const url = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${apiKey}&units=metric&lang=es`;
         let timeout;
-        const controller = typeof AbortController === 'function' ? new AbortController() : null;
+        const controller = typeof AbortController === "function" ? new AbortController() : null;
         try {
           const request = async () => {
             const response = await fetch(url, controller ? { signal: controller.signal } : undefined);
             if (response.status === 429) {
-              const header = response.headers.get('Retry-After');
+              const header = response.headers.get("Retry-After");
               const seconds = header && /^\d+$/.test(header.trim()) ? Number(header) * 1000 : NaN;
               const dateDelay = header ? Date.parse(header) - Date.now() : NaN;
               const wait = Number.isFinite(seconds) ? seconds : Number.isFinite(dateDelay) ? dateDelay : 300000;
@@ -472,14 +523,26 @@
             return response.json();
           };
           pendingTransport = true;
-          const transport = request().finally(() => { pendingTransport = false; });
-          const data = await Promise.race([transport, new Promise((_, reject) => {
-            timeout = setTimeout(() => {
-              if (controller) controller.abort();
-              reject(new Error('Tiempo máximo de consulta: 10 segundos'));
-            }, 10000);
-          })]);
-          if (!data?.weather?.length || !data.weather[0] || !data.main || typeof data.weather[0].description !== "string" || !data.weather[0].description.trim()) throw new Error("Respuesta meteorológica incompleta");
+          const transport = request().finally(() => {
+            pendingTransport = false;
+          });
+          const data = await Promise.race([
+            transport,
+            new Promise((_, reject) => {
+              timeout = setTimeout(() => {
+                if (controller) controller.abort();
+                reject(new Error("Tiempo máximo de consulta: 10 segundos"));
+              }, 10000);
+            })
+          ]);
+          if (
+            !data?.weather?.length ||
+            !data.weather[0] ||
+            !data.main ||
+            typeof data.weather[0].description !== "string" ||
+            !data.weather[0].description.trim()
+          )
+            throw new Error("Respuesta meteorológica incompleta");
           const age = Date.now() - data.dt * 1000;
           if (!Number.isFinite(data.dt) || age > MAX_WEATHER_AGE || age < 0)
             throw new Error("Registro meteorológico vencido o fecha inválida");
@@ -501,9 +564,13 @@
           }
           currentWeatherCondition = getWeatherCondition(data);
           lastValidWeather = {
-            dt: data.dt, temperature: data.main.temp, condition: currentWeatherCondition,
-            description: WEATHER_LABELS[currentWeatherCondition], icons: ICONS[currentWeatherCondition],
-            measurement: lastMeasurement, rainCount: lightRainCount
+            dt: data.dt,
+            temperature: data.main.temp,
+            condition: currentWeatherCondition,
+            description: WEATHER_LABELS[currentWeatherCondition],
+            icons: ICONS[currentWeatherCondition],
+            measurement: lastMeasurement,
+            rainCount: lightRainCount
           };
           saveWeather(lastValidWeather);
           cancelWeatherRetry();
